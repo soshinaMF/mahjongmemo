@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>麻雀成績</title>
+<meta name="claude:search" content="自分専用の麻雀成績管理アプリ。半荘ごとの順位・点数・リーチ・和了・放銃などを記録し、通算と年別で平均順位、順位分布、リーチ率、和了率、放銃率などを見られる。雀カクの選手ページに似たレイアウト。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f8;--card:#fff;--tx:#1b1f23;--mu:#6b7280;--bd:#e5e7eb;--ac:#2f8f5b;--bad:#d64550;--r1:#f4b942;--r2:#52b8fa;--r3:#94a0b8;--r4:#ee6b7b;--on:#1b1f23;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101214;--card:#1b1e22;--tx:#eceff1;--mu:#9aa3ad;--bd:#2c3137;--ac:#47c07f;--bad:#f0707a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101214;--card:#1b1e22;--tx:#eceff1;--mu:#9aa3ad;--bd:#2c3137;--ac:#47c07f;--bad:#f0707a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.head{display:flex;align-items:center;gap:16px;padding:20px 0 14px}
+.ico{width:76px;height:76px;border-radius:50%;background:var(--card);border:1px solid var(--bd);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;flex:none}
+.ico img{width:100%;height:100%;object-fit:cover}
+.nm{font-size:26px;font-weight:800;background:none;border:0;color:var(--tx);padding:0;width:100%;font-family:inherit}
+.nm::placeholder{color:var(--mu);font-weight:600}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--bd);display:flex;gap:8px;overflow-x:auto;padding:10px 16px;margin:0 -16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;border-radius:999px;padding:8px 18px;font:600 15px inherit;font-family:inherit;background:var(--card);color:var(--mu);cursor:pointer}
+.tab.on{background:var(--ac);color:#fff}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 12px}
+.c .l{font-size:11px;color:var(--mu);white-space:nowrap}
+.c .v{font-size:22px;font-weight:800;margin-top:2px;white-space:nowrap}
+.c .s{font-size:11px;color:var(--mu)}
+.pos{color:var(--ac)}.neg{color:var(--bad)}
+.sec{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-top:14px}
+.sec h2{font-size:17px;margin:0 0 4px}
+.sub{font-size:12px;color:var(--mu);margin:0 0 10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.row b{font-weight:700}
+.bar{display:flex;height:44px;border-radius:12px;overflow:hidden;margin:10px 0}
+.bar div{display:flex;align-items:center;justify-content:center;font-weight:700;color:#1b1f23;font-size:14px}
+.leg{display:flex;justify-content:space-between;font-size:13px;color:var(--mu)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.leg b{color:var(--tx);margin-left:4px}
+.wide{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--mu);font-weight:500;text-align:right;padding:8px 6px;border-bottom:2px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
+td:first-child{font-weight:700}
+.hist{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
+.hist:last-child{border:0}
+.badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1b1f23;flex:none}
+.hist .d{flex:1;font-size:13px;color:var(--mu)}
+.empty{color:var(--mu);text-align:center;padding:20px 0;font-size:14px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;border:0;border-radius:999px;background:var(--ac);color:#fff;font:700 16px inherit;font-family:inherit;padding:14px 22px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
+.f input{width:100%;font:16px inherit;font-family:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:12px;padding:10px 0;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;border:0;border-radius:14px;padding:13px 0;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.ok{background:var(--ac);color:#fff}.cx{background:var(--bg);color:var(--tx)}.dl{background:none;color:var(--bad);flex:none!important;padding:13px 14px!important}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.yb{margin-bottom:12px}.yb>div:first-child{font-size:12px;color:var(--mu);margin-bottom:4px}.ykg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ykc{display:flex;align-items:center;gap:6px;font-size:14px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}.ykc input{width:auto;padding:0;margin:0}
+.stp{display:flex;gap:6px}.stp button{flex:none;width:44px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:12px;font:700 20px inherit;font-family:inherit;cursor:pointer}.stp input{width:0;flex:1;min-width:0;text-align:center;padding:10px 2px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.modes:empty{display:none}.ch{width:100%;height:auto;display:block}.pcb{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:999px;padding:5px 12px;font:13px inherit;font-family:inherit;margin:6px 6px 0 0;cursor:pointer}
+.note{font-size:11px;color:var(--mu);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="ico" id="ico" title="アイコンを変更"></div>
+    <input class="nm" id="nm" placeholder="名前を入力" maxlength="20" autocomplete="off">
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div class="modes" id="modes"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="app"></div>
+  <div class="note" id="note"></div>
+</div>
+<button class="fab" id="add">＋ 記録</button>
+
+<div class="ov" id="ov"><div class="sheet">
+  <h3 id="st">半荘を記録</h3>
+  <div class="f"><label>日付</label><input type="date" id="fd"></div>
+  <div class="f"><label>場所（自由入力）</label><input id="fl" placeholder="例 〇〇雀荘・自宅" maxlength="30" autocomplete="off"><div id="pc"></div></div>
+  <div class="f"><label>人数</label><div class="seg" id="fn"><button data-v="s4">三麻(4人)</button><button data-v="s3">三麻(3人)</button><button data-v="y4">四麻</button></div></div>
+  <div class="f"><label>順位</label><div class="seg" id="fr"></div></div>
+  <div class="grid2">
+    <div class="f"><label>最終持ち点</label><input type="number" id="fs" step="any" placeholder="例 42000"></div>
+    <div class="f"><label>pt</label><input type="number" id="fp" step="any" placeholder="例 -12.5"></div>
+  </div>
+  <div class="grid2">
+    <div class="f"><label>総局数</label><input type="number" inputmode="numeric" id="fo" min="0"></div>
+    <div class="f"><label>リーチ局数</label><input type="number" inputmode="numeric" id="fi" min="0"></div>
+    <div class="f"><label>和了局数</label><input type="number" inputmode="numeric" id="fa" min="0"></div>
+    <div class="f"><label>うちツモ和了</label><input type="number" inputmode="numeric" id="ft" min="0"></div>
+    <div class="f"><label>副露した局数</label><input type="number" inputmode="numeric" id="fu" min="0"></div>
+    <div class="f"><label>放銃（ロン）局数</label><input type="number" inputmode="numeric" id="fh" min="0"></div>
+  </div>
+  <div class="f"><label>リーチ局中の和了数</label><input type="number" inputmode="numeric" id="fx" min="0"></div>
+  <div class="yb"><div>満貫以上の和了（回数）</div><div class="grid2" id="tg"></div></div>
+  <div class="f"><label>チップ増減（この半荘の合計。もらった枚数−払った枚数、マイナス可）</label><input type="number" step="1" id="fc" placeholder="例 +3 / -2"></div>
+  <div class="yb"><div>和了した役満</div><div class="ykg" id="yk"></div><div class="f" style="margin-top:8px"><input id="fy" placeholder="その他の役満（自由入力・複数は「、」区切り）"></div></div>
+  <div class="err" id="er"></div>
+  <div class="btns"><button class="dl" id="del" hidden>削除</button><button class="cx" id="cx">キャンセル</button><button class="ok" id="ok">保存</button></div>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['var(--r1)','var(--r2)','var(--r3)','var(--r4)'];
+let games=[],profile={name:'',icon:''},tab='all',col=null,editing=null,fN=4,fM='s4',fR=0;
+const yr=g=>g.date.slice(0,4);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const P=(a,b)=>b?a/b*100:null;
+const f1=v=>v==null?'–':v.toFixed(1)+'%';
+const fp=v=>(v>0?'+':'')+v.toFixed(1);
+function agg(a){const o={n:a.length,pt:0,max:null,rk:0,d:[0,0,0,0],last:0,rd:0,ri:0,ag:0,ts:0,fu:0,hj:0,ra:0,chip:0,yk:{},tr:[0,0,0,0,0,0,0,0]};
+ for(const g of a){o.pt+=g.pt;if(g.score!=null&&(o.max==null||g.score>o.max))o.max=g.score;o.rk+=g.rank;o.d[g.rank-1]++;if(g.rank===g.players)o.last++;
+ o.rd+=g.rounds;o.ri+=g.riichi;o.ag+=g.agari;o.ts+=g.tsumo;o.fu+=g.furo;o.hj+=g.houju;o.ra+=g.riAgari;o.chip+=g.chip||0;(g.tiers||[]).forEach((x,i)=>o.tr[i]+=x||0);(g.yk||[]).forEach(k=>o.yk[k]=(o.yk[k]||0)+1);}
+ o.avg=o.n?o.rk/o.n:null;o.r1=P(o.d[0],o.n);o.avoid=o.n?100-P(o.last,o.n):null;o.ren=P(o.d[0]+o.d[1],o.n);
+ o.rRi=P(o.ri,o.rd);o.rAg=P(o.ag,o.rd);o.rTs=P(o.ts,o.rd);o.rFu=P(o.fu,o.rd);o.rHj=P(o.hj,o.rd);o.rRa=P(o.ra,o.ri);return o;}
+function tint(v,min,max,lowGood){if(v==null||max===min)return '';let t=(v-min)/(max-min);if(lowGood)t=1-t;const s=(t-.5)*2;
+ return s>=0?`background:rgba(47,160,95,${(s*.22).toFixed(2)})`:`background:rgba(220,70,85,${(-s*.22).toFixed(2)})`}
+
+/* ---------- storage ---------- */
+function loadLocal(){try{const x=JSON.parse(localStorage.getItem('mj')||'{}');games=x.games||[];profile=x.profile||profile}catch(e){}}
+function saveLocal(){try{localStorage.setItem('mj',JSON.stringify({games,profile}))}catch(e){}}
+async function putGame(g){if(col){try{await col.doc(g.id).set(g);return}catch(e){}}
+ const i=games.findIndex(x=>x.id===g.id);i>=0?games[i]=g:games.push(g);saveLocal();render()}
+async function delGame(id){if(col){try{await col.doc(id).delete();return}catch(e){}}
+ games=games.filter(x=>x.id!==id);saveLocal();render()}
+async function putProfile(){if(col){try{await col.doc('profile').set(profile);return}catch(e){}}saveLocal()}
+async function init(){
+ loadLocal();render();
+ try{
+  const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+  const id=user&&await user.id();
+  if(db&&id){const c=db.collection('data/users/'+id);
+   c.onSnapshot(s=>{col=c;const g=[];s.docs.forEach(d=>{const x=d.data()||{};
+     if(d.id==='profile')profile={name:x.name||'',icon:x.icon||''};else if(x.date)g.push({...x,id:d.id})});
+    games=g;render()},()=>{col=null;loadLocal();render()});
+  }
+ }catch(e){}
+}
+
+/* ---------- render ---------- */
+const modeOf=g=>g.mode||(g.players===3?'s3':'s4');
+let fm=null,wm='g10';
+function render(){
+ const cnt={},pc={};games.forEach(g=>{const m=modeOf(g);cnt[m]=(cnt[m]||0)+1;if(g.place)pc[g.place]=(pc[g.place]||0)+1});
+ const ord=['s4','s3','y4'].filter(m=>cnt[m]);
+ if(!fm||!cnt[fm])fm=[...ord].sort((a,b)=>cnt[b]-cnt[a])[0]||'s4';
+ $('#modes').innerHTML=ord.length>1?ord.map(m=>`<button class="tab${m===fm?' on':''}" data-m="${m}">${ML[m]}</button>`).join(''):'';
+ $('#pc').innerHTML=Object.keys(pc).sort((a,b)=>pc[b]-pc[a]).slice(0,8).map(p=>`<button type="button" class="pcb" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+ renderView(games.filter(g=>modeOf(g)===fm));
+}
+function renderView(games){
+ const ys=[...new Set(games.map(yr))].sort().reverse();
+ if(tab!=='all'&&!ys.includes(tab))tab='all';
+ $('#tabs').innerHTML=['all',...ys].map(t=>`<button class="tab${t===tab?' on':''}" data-t="${t}">${t==='all'?'通算':t}</button>`).join('');
+ $('#ico').innerHTML=profile.icon?`<img src="${esc(profile.icon)}" alt="">`:'🀄';
+ if(document.activeElement!==$('#nm'))$('#nm').value=profile.name||'';
+ $('#note').textContent=col?'データはクラウドに保存されています':'データはこの端末のブラウザに保存されています';
+ const cur=tab==='all'?games:games.filter(g=>yr(g)===tab),o=agg(cur);
+ if(!games.length){$('#app').innerHTML='<div class="sec"><div class="empty">まだ記録がありません。<br>右下の「＋ 記録」から半荘を追加してください。</div></div>';return}
+ const card=(l,v,s,c)=>`<div class="c"><div class="l">${l}</div><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+ let h=`<div class="grid3">${card('試合数',o.n)}${card('合計pt',fp(o.pt),'',o.pt>=0?'pos':'neg')}${card('1試合最高点',o.max==null?'–':o.max.toLocaleString())}
+ ${card('平均順位',o.avg==null?'–':o.avg.toFixed(2))}${card('1着率',f1(o.r1))}${card('ラス回避率',f1(o.avoid))}</div><div class="grid2" style="margin-top:10px">${card('合計チップ',(o.chip>0?'+':'')+o.chip+'枚','',o.chip>=0?'pos':'neg')}${card('役満',Object.values(o.yk).reduce((a,b)=>a+b,0)+'回')}</div>`;
+ const seg=o.d.map((n,i)=>n&&`<div style="width:${n/o.n*100}%;background:${COL[i]}">${Math.round(n/o.n*100)}%</div>`).join('');
+ const show=o.d[3]?4:3;
+ h+=`<div class="sec"><div class="row"><h2>順位分布</h2><span class="sub">連対率 <b>${f1(o.ren)}</b>　ラス回避 <b>${f1(o.avoid)}</b>　平均 <b>${o.avg.toFixed(2)}</b></span></div>
+ <div class="bar">${seg}</div><div class="leg">${[0,1,2,3].slice(0,show).map(i=>`<span><i style="background:${COL[i]}"></i>${i+1}着<b>${o.d[i]}</b></span>`).join('')}</div></div>`;
+ h+=trend(games);
+ const rows=[...new Set(games.map(yr))].sort().map(y=>({y,...agg(games.filter(g=>yr(g)===y))}));
+ const cols=[['rRi',0],['rFu',0],['rAg',0],['rHj',1],['pt',0]];
+ const rg=cols.map(([k])=>{const v=rows.map(r=>r[k]).filter(x=>x!=null);return[Math.min(...v),Math.max(...v)]});
+ h+=`<div class="sec"><h2>年別傾向 ― 打ち筋の変化</h2><p class="sub">緑=自己ベスト寄り / 赤=自己ワースト寄り</p><div class="wide"><table><tr><th>年</th><th>リーチ率</th><th>副露率</th><th>和了率</th><th>放銃率</th><th>合計pt</th></tr>
+ ${rows.map(r=>`<tr><td>${r.y}</td>${cols.map(([k,low],i)=>`<td style="${tint(r[k],rg[i][0],rg[i][1],low)}">${k==='pt'?fp(r.pt):f1(r[k])}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+ const bc=(l,v,a,b)=>card(l,f1(v),b?`${a} / ${b}`:'');
+ h+=`<div class="sec"><h2>行動指標</h2><p class="sub">${tab==='all'?'通算':tab+'年'}・分母は総局数（リーチ後和了はリーチ回数）</p><div class="grid2">
+ ${bc('リーチ率',o.rRi,o.ri,o.rd)}${bc('副露率',o.rFu,o.fu,o.rd)}${bc('和了率',o.rAg,o.ag,o.rd)}${bc('放銃率',o.rHj,o.hj,o.rd)}${bc('ツモ比率',o.rTs,o.ts,o.rd)}${bc('リーチ後和了',o.rRa,o.ra,o.ri)}</div></div>`;
+ const tn=o.tr,ts=tn.reduce((a,b)=>a+b,0);
+ h+=`<div class="sec"><h2>打点</h2><p class="sub">満貫以上 ${ts}回（和了の${f1(P(ts,o.ag))}）</p><div class="grid2">${TN.map((n,i)=>card(n,tn[i]+'回','和了の'+f1(P(tn[i],o.ag)))).join('')}</div></div>`;
+ const yl=Object.entries(o.yk).sort((a,b)=>b[1]-a[1]);
+ h+=`<div class="sec"><h2>役満</h2>${yl.length?yl.map(([k,v])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(k)}</span><b>${v}回</b></div>`).join(''):'<div class="empty">まだ役満の記録がありません</div>'}</div>`;
+ const pl={};cur.forEach(g=>{if(g.place)pl[g.place]=(pl[g.place]||0)+1});const pe=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
+ if(pe.length)h+=`<div class="sec"><h2>場所</h2>${pe.map(([k,v])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(k)}</span><b>${v}回</b></div>`).join('')}</div>`;
+ const list=[...cur].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ h+=`<div class="sec"><h2>記録一覧</h2>${list.map(g=>`<div class="hist" data-id="${esc(g.id)}"><span class="badge" style="background:${COL[g.rank-1]}">${g.rank}</span>
+ <span>${esc(g.date)}</span><span class="d">${g.place?esc(g.place)+'　':''}${ML[g.mode||(g.players===3?'s3':'s4')]}${g.score!=null?'　'+g.score.toLocaleString()+'点':''}${g.chip?'　チップ'+(g.chip>0?'+':'')+g.chip:''}${g.yk&&g.yk.length?'　🎉役満':''}</span><b class="${g.pt>=0?'pos':'neg'}">${fp(g.pt)}</b></div>`).join('')}</div>`;
+ $('#app').innerHTML=h;
+}
+
+/* ---------- form ---------- */
+const F=['fo','fi','fa','ft','fu','fh','fx'];
+function drawRank(){$('#fr').innerHTML=Array.from({length:fN},(_,i)=>`<button data-v="${i+1}" class="${fR===i+1?'on':''}">${i+1}着</button>`).join('');
+ [...$('#fn').children].forEach(b=>b.classList.toggle('on',b.dataset.v===fM))}
+function openForm(g){editing=g||null;$('#st').textContent=g?'記録を編集':'半荘を記録';$('#er').textContent='';$('#del').hidden=!g;
+ fM=g?(g.mode||(g.players===3?'s3':'s4')):(localStorage.getItem('mjM')||'s4');fN=fM==='s3'?3:4;fR=g?g.rank:0;
+ $('#fd').value=g?g.date:today();$('#fs').value=g&&g.score!=null?g.score:'';$('#fp').value=g?g.pt:'';
+ const v=g?[g.rounds,g.riichi,g.agari,g.tsumo,g.furo,g.houju,g.riAgari]:[];F.forEach((id,i)=>$('#'+id).value=v[i]??0);
+ TID.forEach((id,i)=>$('#'+id).value=(g&&g.tiers&&g.tiers[i])||0);$('#fl').value=g&&g.place||'';$('#fc').value=g&&g.chip?g.chip:0;const ys=g&&g.yk||[];document.querySelectorAll('#yk input').forEach(i=>i.checked=ys.includes(i.value));$('#fy').value=ys.filter(k=>!YK.includes(k)).join('、');
+ drawRank();$('#ov').classList.add('on')}
+function closeForm(){$('#ov').classList.remove('on')}
+function submit(){
+ const n=id=>$('#'+id).value===''?NaN:+$('#'+id).value,e=m=>($('#er').textContent=m,false);
+ const g={id:editing?editing.id:'g'+Date.now().toString(36),date:$('#fd').value,players:fN,mode:fM,rank:fR,score:$('#fs').value===''?null:+$('#fs').value,pt:n('fp'),
+  rounds:n('fo'),riichi:n('fi'),agari:n('fa'),tsumo:n('ft'),furo:n('fu'),houju:n('fh'),riAgari:n('fx')};
+ g.chip=$('#fc').value===''?0:+$('#fc').value;
+ g.place=$('#fl').value.trim().slice(0,30);
+ g.tiers=TID.map(id=>+$('#'+id).value||0);
+ g.yk=[...[...document.querySelectorAll('#yk input:checked')].map(i=>i.value),...$('#fy').value.split(/[、,，\s]+/).filter(Boolean)].filter((k,i,a)=>a.indexOf(k)===i);
+ if(!g.date)return e('日付を入れてください');
+ if(!g.rank)return e('順位を選んでください');
+ if(isNaN(g.pt))return e('ptを入れてください');
+ const c=['rounds','riichi','agari','tsumo','furo','houju','riAgari'];
+ if(c.some(k=>!Number.isInteger(g[k])||g[k]<0))return e('局数・回数はすべて0以上の整数で入れてください');
+ if(g.rounds<1)return e('総局数を入れてください');
+ if(!Number.isInteger(g.chip))return e('チップは整数で入れてください');
+ if(g.tiers.some(x=>!Number.isInteger(x)||x<0)||g.tiers.reduce((a,b)=>a+b,0)>g.agari)return e('満貫以上の合計が和了局数を超えています');
+ if(g.riichi>g.rounds||g.agari>g.rounds||g.furo>g.rounds||g.houju>g.rounds)return e('回数が総局数を超えています');
+ if(g.tsumo>g.agari)return e('ツモ和了が和了局数を超えています');
+ if(g.riAgari>g.riichi||g.riAgari>g.agari)return e('リーチ局中の和了が多すぎます');
+ try{localStorage.setItem('mjM',fM)}catch(x){}
+ putGame(g);closeForm();
+}
+
+/* ---------- events ---------- */
+$('#add').onclick=()=>openForm();
+$('#cx').onclick=closeForm;
+$('#ov').onclick=e=>{if(e.target.id==='ov')closeForm()};
+$('#ok').onclick=submit;
+$('#del').onclick=()=>{if($('#del').dataset.c){delGame(editing.id);closeForm();$('#del').dataset.c='';$('#del').textContent='削除'}else{$('#del').dataset.c='1';$('#del').textContent='本当に削除'}};
+$('#fn').onclick=e=>{const m=e.target.dataset.v;if(m){fM=m;fN=m==='s3'?3:4;if(fR>fN)fR=0;drawRank()}};
+$('#fr').onclick=e=>{const v=+e.target.dataset.v;if(v){fR=v;drawRank()}};
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render();window.scrollTo({top:0})}};
+$('#app').onclick=e=>{const r=e.target.closest('.hist');if(r){$('#del').dataset.c='';$('#del').textContent='削除';openForm(games.find(g=>g.id===r.dataset.id))}};
+$('#nm').onchange=()=>{profile.name=$('#nm').value.trim();saveLocal();putProfile()};
+$('#ico').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=160;
+  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);
+  profile.icon=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);saveLocal();putProfile();render()};im.src=u;e.target.value=''};
+const YK=['国士無双','国士無双十三面','四暗刻','四暗刻単騎','大三元','小四喜','大四喜','字一色','緑一色','清老頭','九蓮宝燈','純正九蓮宝燈','四槓子','天和','地和','人和'];
+$('#yk').innerHTML=YK.map(k=>`<label class="ykc"><input type="checkbox" value="${k}">${k}</label>`).join('');
+const ML={s4:'三麻(4人)',s3:'三麻(3人)',y4:'四麻'};
+const TN=['満貫','跳満','倍満','三倍満','役満','数え役満','ダブル役満','トリプル役満'],TID=TN.map((_,i)=>'t'+i);
+$('#tg').innerHTML=TN.map((n,i)=>`<div class="f"><label>${n}</label><input type="number" inputmode="numeric" id="t${i}" min="0"></div>`).join('');
+$('#yk').onchange=()=>{const need=document.querySelectorAll('#yk input:checked').length,s=['t4','t6','t7'].reduce((a,id)=>a+(+$('#'+id).value||0),0);if(s<need)$('#t4').value=(+$('#t4').value||0)+need-s};
+[...F,'fc',...TID].forEach(id=>{const i=$('#'+id),w=document.createElement('div');w.className='stp';
+ const mk=(t,d)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.d=d;return b};
+ i.replaceWith(w);w.append(mk('−',-1),i,mk('＋',1))});
+document.querySelector('.sheet').addEventListener('click',e=>{const b=e.target.closest('.stp button');if(!b)return;
+ const i=b.parentNode.querySelector('input'),v=(+i.value||0)+ +b.dataset.d;i.value=i.min!==''&&v<+i.min?+i.min:v});
+$('#modes').onclick=e=>{const m=e.target.dataset.m;if(m){fm=m;tab='all';render()}};
+$('#pc').onclick=e=>{const p=e.target.dataset.p;if(p)$('#fl').value=p};
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){wm=b.dataset.w;render()}});
+function units(a,day){if(!day)return a.map(g=>({r:g.rank,pt:g.pt,gs:[g]}));
+ const m=new Map();a.forEach(g=>{if(!m.has(g.date))m.set(g.date,[]);m.get(g.date).push(g)});
+ return [...m.values()].map(gs=>({r:gs.reduce((s,g)=>s+g.rank,0)/gs.length,pt:gs.reduce((s,g)=>s+g.pt,0),gs}))}
+function chart(v,o){
+ if(v.length<2)return '<div class="empty">2件以上たまると表示されます</div>';
+ const W=320,H=120,L=40,lo=Math.min(...v,o.base??1e9),hi=Math.max(...v,o.base??-1e9),sp=(hi-lo)||1;
+ const X=i=>L+(W-L-6)*i/(v.length-1),Y=x=>{const t=(x-lo)/sp;return 8+(H-16)*(o.inv?t:1-t)};
+ const d=v.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x).toFixed(1)).join('');
+ const lb=(x,y)=>`<text x="0" y="${y+3}" font-size="10" style="fill:var(--mu)">${o.fmt(x)}</text>`;
+ return `<svg class="ch" viewBox="0 0 ${W} ${H}">`+(o.base!=null?`<line x1="${L}" x2="${W-6}" y1="${Y(o.base)}" y2="${Y(o.base)}" stroke-dasharray="3 3" style="stroke:var(--mu)"/>`:'')+`<path d="${d}" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--ac)"/><circle cx="${X(v.length-1)}" cy="${Y(v[v.length-1])}" r="3.5" style="fill:var(--ac)"/>`+lb(o.inv?lo:hi,8)+lb(o.inv?hi:lo,H-8)+`</svg>`;
+}
+function trend(a){
+ const day=wm==='d10',W=wm==='g30'?30:10,u=units([...a].sort((x,y)=>x.date.localeCompare(y.date)||x.id.localeCompare(y.id)),day),la=u.slice(-W),o=agg(la.flatMap(x=>x.gs)),all=agg(a);
+ const avg=la.reduce((s,x)=>s+x.r,0)/la.length,tot=la.reduce((s,x)=>s+x.pt,0),df=avg-all.avg,unit=day?'日':'半荘';
+ const roll=u.map((_,i)=>{const s=u.slice(Math.max(0,i-W+1),i+1);return s.reduce((t,x)=>t+x.r,0)/s.length});
+ let c=0;const cum=u.map(x=>c+=x.pt);
+ const cd=(l,v,k)=>`<div class="c"><div class="l">${l}</div><div class="v ${k||''}">${v}</div></div>`;
+ return `<div class="sec"><h2>調子の波</h2><p class="sub">この形式の全期間が対象。直近${la.length}${unit}を通算と比べます</p>
+ <div class="seg">${[['g10','10半荘'],['g30','30半荘'],['d10','10日']].map(([k,l])=>`<button data-w="${k}" class="${wm===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="grid3" style="margin-top:12px">${cd('平均順位',avg.toFixed(2))}${cd('通算との差',(df>0?'+':'')+df.toFixed(2),df<=0?'pos':'neg')}${cd('合計pt',fp(tot),tot>=0?'pos':'neg')}${cd(day?'1日平均pt':'1半荘平均pt',fp(tot/la.length))}${cd('1着率',f1(o.r1))}${cd('ラス回避率',f1(o.avoid))}</div>
+ <p class="sub" style="margin-top:14px">平均順位の推移（直近${W}${unit}の移動平均・上ほど好調・点線は通算平均）</p>${chart(roll,{inv:1,base:all.avg,fmt:x=>x.toFixed(2)})}
+ <p class="sub" style="margin-top:10px">pt累計${day?'（日ごと）':''}</p>${chart(cum,{base:0,fmt:fp})}</div>`}
+init();
+</script>
+</body>
+</html>
