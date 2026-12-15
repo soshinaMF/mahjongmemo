@@ -2,9 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>麻雀成績</title>
+<title>麻雀成績（共有用）</title>
 <meta name="claude:search" content="自分専用の麻雀成績管理アプリ。半荘ごとの順位・点数・リーチ・和了・放銃などを記録し、通算と年別で平均順位、順位分布、リーチ率、和了率、放銃率などを見られる。雀カクの選手ページに似たレイアウト。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="麻雀成績">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f6f7f8;--card:#fff;--tx:#1b1f23;--mu:#6b7280;--bd:#e5e7eb;--ac:#2f8f5b;--bad:#d64550;--r1:#f4b942;--r2:#52b8fa;--r3:#94a0b8;--r4:#ee6b7b;--on:#1b1f23;color-scheme:light}
@@ -142,7 +146,7 @@ async function putProfile(){if(col){try{await col.doc('profile').set(profile);re
 async function init(){
  loadLocal();render();
  try{
-  const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+  const db=await null,user=await null;
   const id=user&&await user.id();
   if(db&&id){const c=db.collection('data/users/'+id);
    c.onSnapshot(s=>{col=c;const g=[];s.docs.forEach(d=>{const x=d.data()||{};
