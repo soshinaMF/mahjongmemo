@@ -81,6 +81,7 @@ td:first-child{font-weight:700}
 .stp{display:flex;gap:6px}.stp button{flex:none;width:44px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:12px;font:700 20px inherit;font-family:inherit;cursor:pointer}.stp input{width:0;flex:1;min-width:0;text-align:center;padding:10px 2px}
 .modes{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.modes:empty{display:none}.ch{width:100%;height:auto;display:block}.pcb{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:999px;padding:5px 12px;font:13px inherit;font-family:inherit;margin:6px 6px 0 0;cursor:pointer}
 .opc{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
+.ov.mid{align-items:center;padding:20px}.dlg{background:var(--card);width:100%;max-width:420px;max-height:90%;overflow-y:auto;border-radius:20px;padding:18px 16px}.dlg h3{margin:0 0 4px;font-size:18px}.tp{cursor:pointer}
 .note{font-size:11px;color:var(--mu);text-align:center;margin-top:16px}
 </style>
 </head>
@@ -117,7 +118,7 @@ td:first-child{font-weight:700}
     <div class="f"><label>副露した局数</label><input type="number" inputmode="numeric" id="fu" min="0"></div>
     <div class="f"><label>放銃（ロン）局数</label><input type="number" inputmode="numeric" id="fh" min="0"></div>
   </div>
-  <div class="f"><label>リーチ局中の和了数</label><input type="number" inputmode="numeric" id="fx" min="0"></div>
+  <div class="grid2"><div class="f"><label>リーチ局中の和了数</label><input type="number" inputmode="numeric" id="fx" min="0"></div><div class="f"><label>リーチ局中の放銃数</label><input type="number" inputmode="numeric" id="fz" min="0"></div></div>
   <div class="yb"><div>満貫以上の和了（回数）</div><div class="grid2" id="tg"></div></div>
   <div class="f"><label>チップ増減（この半荘の合計。もらった枚数−払った枚数、マイナス可）</label><input type="number" step="1" id="fc" placeholder="例 +3 / -2"></div>
   <div class="yb"><div>和了した役満</div><div class="ykg" id="yk"></div><div class="f" style="margin-top:8px"><input id="fy" placeholder="その他の役満（自由入力・複数は「、」区切り）"></div></div>
@@ -125,21 +126,23 @@ td:first-child{font-weight:700}
   <div class="btns"><button class="dl" id="del" hidden>削除</button><button class="cx" id="cx">キャンセル</button><button class="ok" id="ok">保存</button></div>
 </div></div>
 
+<div class="ov mid" id="ov2"><div class="dlg" id="dl"></div></div>
+
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['var(--r1)','var(--r2)','var(--r3)','var(--r4)'];
-let games=[],profile={name:'',icon:''},tab='all',col=null,editing=null,fN=4,fM='s4',fR=0,fO={},oppSel=null;
+let games=[],profile={name:'',icon:''},tab='all',col=null,editing=null,fN=4,fM='s4',fR=0,fO={},oppSel=null,curAgg=null;
 const yr=g=>g.date.slice(0,4);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const P=(a,b)=>b?a/b*100:null;
 const f1=v=>v==null?'–':v.toFixed(1)+'%';
 const fp=v=>(v>0?'+':'')+v.toFixed(1);
-function agg(a){const o={n:a.length,pt:0,max:null,rk:0,d:[0,0,0,0],last:0,rd:0,ri:0,ag:0,ts:0,fu:0,hj:0,ra:0,chip:0,yk:{},tr:[0,0,0,0,0,0,0,0]};
+function agg(a){const o={n:a.length,pt:0,max:null,rk:0,d:[0,0,0,0],last:0,rd:0,ri:0,ag:0,ts:0,fu:0,hj:0,ra:0,rh:0,chip:0,yk:{},tr:[0,0,0,0,0,0,0,0]};
  for(const g of a){o.pt+=g.pt;if(g.score!=null&&(o.max==null||g.score>o.max))o.max=g.score;o.rk+=g.rank;o.d[g.rank-1]++;if(g.rank===g.players)o.last++;
- o.rd+=g.rounds;o.ri+=g.riichi;o.ag+=g.agari;o.ts+=g.tsumo;o.fu+=g.furo;o.hj+=g.houju;o.ra+=g.riAgari;o.chip+=g.chip||0;(g.tiers||[]).forEach((x,i)=>o.tr[i]+=x||0);(g.yk||[]).forEach(k=>o.yk[k]=(o.yk[k]||0)+1);}
+ o.rd+=g.rounds;o.ri+=g.riichi;o.ag+=g.agari;o.ts+=g.tsumo;o.fu+=g.furo;o.hj+=g.houju;o.ra+=g.riAgari;o.rh+=g.riHouju||0;o.chip+=g.chip||0;(g.tiers||[]).forEach((x,i)=>o.tr[i]+=x||0);(g.yk||[]).forEach(k=>o.yk[k]=(o.yk[k]||0)+1);}
  o.avg=o.n?o.rk/o.n:null;o.r1=P(o.d[0],o.n);o.avoid=o.n?100-P(o.last,o.n):null;o.ren=P(o.d[0]+o.d[1],o.n);
- o.rRi=P(o.ri,o.rd);o.rAg=P(o.ag,o.rd);o.rTs=P(o.ts,o.rd);o.rFu=P(o.fu,o.rd);o.rHj=P(o.hj,o.rd);o.rRa=P(o.ra,o.ri);return o;}
+ o.rRi=P(o.ri,o.rd);o.rAg=P(o.ag,o.rd);o.rTs=P(o.ts,o.rd);o.rFu=P(o.fu,o.rd);o.rHj=P(o.hj,o.rd);o.rRa=P(o.ra,o.ri);o.rRh=P(o.rh,o.ri);o.rNh=P(o.hj-o.rh,o.rd-o.ri);return o;}
 function tint(v,min,max,lowGood){if(v==null||max===min)return '';let t=(v-min)/(max-min);if(lowGood)t=1-t;const s=(t-.5)*2;
  return s>=0?`background:rgba(47,160,95,${(s*.22).toFixed(2)})`:`background:rgba(220,70,85,${(-s*.22).toFixed(2)})`}
 
@@ -183,7 +186,7 @@ function renderView(games){
  if(document.activeElement!==$('#nm'))$('#nm').value=profile.name||'';
  $('#note').textContent=col?'データはクラウドに保存されています':'データはこの端末のブラウザに保存されています';
  if(oppSel){$('#tabs').innerHTML='';renderOpp(games);return}
- const cur=tab==='all'?games:games.filter(g=>yr(g)===tab),o=agg(cur);
+ const cur=tab==='all'?games:games.filter(g=>yr(g)===tab),o=agg(cur);curAgg=o;
  if(!games.length){$('#app').innerHTML='<div class="sec"><div class="empty">まだ記録がありません。<br>右下の「＋ 記録」から半荘を追加してください。</div></div>';return}
  const card=(l,v,s,c)=>`<div class="c"><div class="l">${l}</div><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
  let h=`<div class="grid3">${card('試合数',o.n)}${card('合計pt',fp(o.pt),'',o.pt>=0?'pos':'neg')}${card('1試合最高点',o.max==null?'–':o.max.toLocaleString())}
@@ -200,7 +203,7 @@ function renderView(games){
  ${rows.map(r=>`<tr><td>${r.y}</td>${cols.map(([k,low],i)=>`<td style="${tint(r[k],rg[i][0],rg[i][1],low)}">${k==='pt'?fp(r.pt):f1(r[k])}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
  const bc=(l,v,a,b)=>card(l,f1(v),b?`${a} / ${b}`:'');
  h+=`<div class="sec"><h2>行動指標</h2><p class="sub">${tab==='all'?'通算':tab+'年'}・分母は総局数（リーチ後和了はリーチ回数）</p><div class="grid2">
- ${bc('リーチ率',o.rRi,o.ri,o.rd)}${bc('副露率',o.rFu,o.fu,o.rd)}${bc('和了率',o.rAg,o.ag,o.rd)}${bc('放銃率',o.rHj,o.hj,o.rd)}${bc('ツモ比率',o.rTs,o.ts,o.rd)}${bc('リーチ後和了',o.rRa,o.ra,o.ri)}</div></div>`;
+ ${bc('リーチ率',o.rRi,o.ri,o.rd)}${bc('副露率',o.rFu,o.fu,o.rd)}${bc('和了率',o.rAg,o.ag,o.rd)}${bc('放銃率',o.rHj,o.hj,o.rd).replace('class="c"','class="c tp" data-hj="1"').replace('</div></div>','　▸内訳</div></div>')}${bc('ツモ比率',o.rTs,o.ts,o.rd)}${bc('リーチ後和了',o.rRa,o.ra,o.ri)}</div></div>`;
  const tn=o.tr,ts=tn.reduce((a,b)=>a+b,0);
  h+=`<div class="sec"><h2>打点</h2><p class="sub">満貫以上 ${ts}回（和了の${f1(P(ts,o.ag))}）</p><div class="grid2">${TN.map((n,i)=>card(n,tn[i]+'回','和了の'+f1(P(tn[i],o.ag)))).join('')}</div></div>`;
  const yl=Object.entries(o.yk).sort((a,b)=>b[1]-a[1]);
@@ -249,7 +252,7 @@ function renderOpp(all){
 }
 
 /* ---------- form ---------- */
-const F=['fo','fi','fa','ft','fu','fh','fx'];
+const F=['fo','fi','fa','ft','fu','fh','fx','fz'];
 function drawRank(){$('#fr').innerHTML=Array.from({length:fN},(_,i)=>`<button data-v="${i+1}" class="${fR===i+1?'on':''}">${i+1}着</button>`).join('');
  [...$('#fn').children].forEach(b=>b.classList.toggle('on',b.dataset.v===fM))}
 function colOpp(){const m={};document.querySelectorAll('#op [data-r]').forEach(d=>{m[d.dataset.r]={name:d.querySelector('.nmI').value.trim(),ck:+d.querySelector('.ckI').value||0,hj:+d.querySelector('.hjI').value||0,pt:d.querySelector('.ptI').value}});fO=m}
@@ -266,7 +269,7 @@ function openForm(g){editing=g||null;$('#st').textContent=g?'記録を編集':'�
  fM=g?(g.mode||(g.players===3?'s3':'s4')):(localStorage.getItem('mjM')||'s4');fN=fM==='s3'?3:4;fR=g?g.rank:0;
  fO={};(g&&g.opp||[]).forEach(o=>fO[o.rank]={name:o.name,ck:o.ck||0,hj:o.hj||0,pt:o.pt==null?'':o.pt});
  $('#fd').value=g?g.date:today();$('#fs').value=g&&g.score!=null?g.score:'';$('#fp').value=g?g.pt:'';
- const v=g?[g.rounds,g.riichi,g.agari,g.tsumo,g.furo,g.houju,g.riAgari]:[];F.forEach((id,i)=>$('#'+id).value=v[i]??0);
+ const v=g?[g.rounds,g.riichi,g.agari,g.tsumo,g.furo,g.houju,g.riAgari,g.riHouju]:[];F.forEach((id,i)=>$('#'+id).value=v[i]??0);
  TID.forEach((id,i)=>$('#'+id).value=(g&&g.tiers&&g.tiers[i])||0);$('#fl').value=g&&g.place||'';$('#fc').value=g&&g.chip?g.chip:0;const ys=g&&g.yk||[];document.querySelectorAll('#yk input').forEach(i=>i.checked=ys.includes(i.value));$('#fy').value=ys.filter(k=>!YK.includes(k)).join('、');
  drawRank();drawOpp();lockBg();$('#ov').classList.add('on')}
 let sy=0,lk=0;
@@ -276,7 +279,7 @@ function closeForm(){$('#ov').classList.remove('on');unlockBg()}
 function submit(){
  const n=id=>$('#'+id).value===''?NaN:+$('#'+id).value,e=m=>($('#er').textContent=m,false);
  const g={id:editing?editing.id:'g'+Date.now().toString(36),date:$('#fd').value,players:fN,mode:fM,rank:fR,score:$('#fs').value===''?null:+$('#fs').value,pt:n('fp'),
-  rounds:n('fo'),riichi:n('fi'),agari:n('fa'),tsumo:n('ft'),furo:n('fu'),houju:n('fh'),riAgari:n('fx')};
+  rounds:n('fo'),riichi:n('fi'),agari:n('fa'),tsumo:n('ft'),furo:n('fu'),houju:n('fh'),riAgari:n('fx'),riHouju:n('fz')};
  g.chip=$('#fc').value===''?0:+$('#fc').value;
  g.place=$('#fl').value.trim().slice(0,30);
  g.tiers=TID.map(id=>+$('#'+id).value||0);
@@ -284,7 +287,7 @@ function submit(){
  if(!g.date)return e('日付を入れてください');
  if(!g.rank)return e('順位を選んでください');
  if(isNaN(g.pt))return e('ptを入れてください');
- const c=['rounds','riichi','agari','tsumo','furo','houju','riAgari'];
+ const c=['rounds','riichi','agari','tsumo','furo','houju','riAgari','riHouju'];
  if(c.some(k=>!Number.isInteger(g[k])||g[k]<0))return e('局数・回数はすべて0以上の整数で入れてください');
  if(g.rounds<1)return e('総局数を入れてください');
  if(!Number.isInteger(g.chip))return e('チップは整数で入れてください');
@@ -292,6 +295,7 @@ function submit(){
  if(g.riichi>g.rounds||g.agari>g.rounds||g.furo>g.rounds||g.houju>g.rounds)return e('回数が総局数を超えています');
  if(g.tsumo>g.agari)return e('ツモ和了が和了局数を超えています');
  if(g.riAgari>g.riichi||g.riAgari>g.agari)return e('リーチ局中の和了が多すぎます');
+ if(g.riHouju>g.houju||g.riAgari+g.riHouju>g.riichi)return e('リーチ局中の放銃が多すぎます');
  colOpp();g.opp=[];const seen={};
  for(const r in fO){const x=fO[r];
   if(!x.name){if(x.ck>0||x.hj>0||x.pt!=='')return e(r+'着の人の名前を入れてください');continue}
@@ -306,6 +310,13 @@ function submit(){
 }
 
 /* ---------- events ---------- */
+function showHj(){const o=curAgg;if(!o)return;
+ const row=(l,v,a,b)=>`<div class="row" style="padding:12px 0;border-bottom:1px solid var(--bd)"><span>${l}</span><span><b style="font-size:20px">${f1(v)}</b><span class="sub" style="margin:0 0 0 8px">${a} / ${b}</span></span></div>`;
+ $('#dl').innerHTML=`<h3>放銃率の内訳</h3><p class="sub">${tab==='all'?'通算':tab+'年'}・${ML[fm]}</p>${row('放銃率（全体）',o.rHj,o.hj,o.rd)}${row('リーチ後放銃率',o.rRh,o.rh,o.ri)}${row('リーチなし放銃率',o.rNh,o.hj-o.rh,o.rd-o.ri)}<p class="sub" style="margin-top:10px">リーチなし＝副露・ダマを含む。リーチ後放銃を記録していない半荘は0として計算します。</p><div class="btns"><button class="ok" id="dx">閉じる</button></div>`;
+ lockBg();$('#ov2').classList.add('on')}
+function closeHj(){$('#ov2').classList.remove('on');unlockBg()}
+$('#ov2').onclick=e=>{if(e.target.id==='ov2'||e.target.id==='dx')closeHj()};
+$('#app').addEventListener('click',e=>{if(e.target.closest('[data-hj]'))showHj()});
 $('#add').onclick=()=>openForm();
 $('#cx').onclick=closeForm;
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeForm()};
