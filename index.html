@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>麻雀データ</title>
-<meta name="claude:search" content="自分専用の麻雀成績管理アプリ。半荘ごとの順位・点数・リーチ・和了・放銃などを記録し、通算と年別で平均順位、順位分布、リーチ率、和了率、放銃率などを見られる。雀カクの選手ページに似たレイアウト。">
+<meta name="claude:search" content="自分専用の麻雀成績管理アプリ。半荘ごとの順位・点数・リーチ・和了・放銃などを記録し、通算と年別で平均順位、順位分布、リーチ率、和了率、放銃率などを見られる。同卓した相手ごとの直接対決（勝敗・平均順位・直撃など）も見られる。雀カクの選手ページに似たレイアウト。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="apple-touch-icon" href="IMG_8705.jpeg">
 <link rel="icon" href="IMG_8705.jpeg">
@@ -29,7 +29,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tab{flex:none;border:0;border-radius:999px;padding:8px 18px;font:600 15px inherit;font-family:inherit;background:var(--card);color:var(--mu);cursor:pointer}
 .tab.on{background:var(--ac);color:#fff}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid2>*,.f{min-width:0}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 12px}
 .c .l{font-size:11px;color:var(--mu);white-space:nowrap}
 .c .v{font-size:22px;font-weight:800;margin-top:2px;white-space:nowrap}
@@ -47,23 +47,29 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .leg b{color:var(--tx);margin-left:4px}
 .wide{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:12px;color:var(--mu);font-weight:500;text-align:right;padding:8px 6px;border-bottom:2px solid var(--bd)}
+th{font-size:12px;color:var(--mu);font-weight:500;text-align:right;padding:8px 5px;border-bottom:2px solid var(--bd);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
+td{padding:10px 5px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
 td:first-child{font-weight:700}
+.vs th,.vs td{text-align:center}.vs th:first-child,.vs td:first-child{text-align:left}.vs th:last-child,.vs td:last-child{text-align:right}
+.vs td:nth-child(2){font-size:12px;color:var(--mu);font-weight:600}.vs small,.rc small{display:block;font-size:11px;color:var(--mu);font-weight:400}
+.rc th,.rc td{text-align:center}.rc th:first-child,.rc td:first-child{text-align:left}
+.cl{display:flex;align-items:center;gap:6px;justify-content:center}
+.opr{display:grid;grid-template-columns:minmax(0,1fr) 4.8em 4.8em;align-items:baseline;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.opr b{text-align:right}.opr span:first-child{overflow-wrap:anywhere}
+.hd{flex:none;font-size:15px}.hd small{display:block;font-size:11px;color:var(--mu);line-height:1.3}.hist .d div{line-height:1.4}
 .hist{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
 .hist:last-child{border:0}
 .badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1b1f23;flex:none}
 .hist .d{flex:1;font-size:13px;color:var(--mu)}
 .empty{color:var(--mu);text-align:center;padding:20px 0;font-size:14px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;border:0;border-radius:999px;background:var(--ac);color:#fff;font:700 16px inherit;font-family:inherit;padding:14px 22px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none;align-items:flex-end;justify-content:center}
+.ov{overscroll-behavior:contain;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none;align-items:flex-end;justify-content:center}
 .ov.on{display:flex}
-.sheet{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .sheet h3{margin:0 0 12px;font-size:18px}
 .f{margin-bottom:12px}
 .f label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
-.f input{width:100%;font:16px inherit;font-family:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.f input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}.f input{min-width:0;max-width:100%;width:100%;font:16px inherit;font-family:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:12px;padding:10px 0;font:700 16px inherit;font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -74,6 +80,7 @@ td:first-child{font-weight:700}
 .yb{margin-bottom:12px}.yb>div:first-child{font-size:12px;color:var(--mu);margin-bottom:4px}.ykg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ykc{display:flex;align-items:center;gap:6px;font-size:14px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}.ykc input{width:auto;padding:0;margin:0}
 .stp{display:flex;gap:6px}.stp button{flex:none;width:44px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:12px;font:700 20px inherit;font-family:inherit;cursor:pointer}.stp input{width:0;flex:1;min-width:0;text-align:center;padding:10px 2px}
 .modes{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.modes:empty{display:none}.ch{width:100%;height:auto;display:block}.pcb{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:999px;padding:5px 12px;font:13px inherit;font-family:inherit;margin:6px 6px 0 0;cursor:pointer}
+.opc{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
 .note{font-size:11px;color:var(--mu);text-align:center;margin-top:16px}
 </style>
 </head>
@@ -97,6 +104,7 @@ td:first-child{font-weight:700}
   <div class="f"><label>場所（自由入力）</label><input id="fl" placeholder="例 〇〇雀荘・自宅" maxlength="30" autocomplete="off"><div id="pc"></div></div>
   <div class="f"><label>人数</label><div class="seg" id="fn"><button data-v="s4">三麻(4人)</button><button data-v="s3">三麻(3人)</button><button data-v="y4">四麻</button></div></div>
   <div class="f"><label>順位</label><div class="seg" id="fr"></div></div>
+  <div class="yb"><div>同卓者（相手の着順の枠ごとに名前を入力・選択）</div><div id="op"></div></div>
   <div class="grid2">
     <div class="f"><label>最終持ち点</label><input type="number" id="fs" step="any" placeholder="例 42000"></div>
     <div class="f"><label>pt</label><input type="number" id="fp" step="any" placeholder="例 -12.5"></div>
@@ -121,7 +129,7 @@ td:first-child{font-weight:700}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['var(--r1)','var(--r2)','var(--r3)','var(--r4)'];
-let games=[],profile={name:'',icon:''},tab='all',col=null,editing=null,fN=4,fM='s4',fR=0;
+let games=[],profile={name:'',icon:''},tab='all',col=null,editing=null,fN=4,fM='s4',fR=0,fO={},oppSel=null;
 const yr=g=>g.date.slice(0,4);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const P=(a,b)=>b?a/b*100:null;
@@ -174,6 +182,7 @@ function renderView(games){
  $('#ico').innerHTML=profile.icon?`<img src="${esc(profile.icon)}" alt="">`:'🀄';
  if(document.activeElement!==$('#nm'))$('#nm').value=profile.name||'';
  $('#note').textContent=col?'データはクラウドに保存されています':'データはこの端末のブラウザに保存されています';
+ if(oppSel){$('#tabs').innerHTML='';renderOpp(games);return}
  const cur=tab==='all'?games:games.filter(g=>yr(g)===tab),o=agg(cur);
  if(!games.length){$('#app').innerHTML='<div class="sec"><div class="empty">まだ記録がありません。<br>右下の「＋ 記録」から半荘を追加してください。</div></div>';return}
  const card=(l,v,s,c)=>`<div class="c"><div class="l">${l}</div><div class="v ${c||''}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
@@ -198,9 +207,44 @@ function renderView(games){
  h+=`<div class="sec"><h2>役満</h2>${yl.length?yl.map(([k,v])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(k)}</span><b>${v}回</b></div>`).join(''):'<div class="empty">まだ役満の記録がありません</div>'}</div>`;
  const pl={};cur.forEach(g=>{if(g.place)pl[g.place]=(pl[g.place]||0)+1});const pe=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
  if(pe.length)h+=`<div class="sec"><h2>場所</h2>${pe.map(([k,v])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(k)}</span><b>${v}回</b></div>`).join('')}</div>`;
+ const oc={};cur.forEach(g=>(g.opp||[]).forEach(x=>{const s=oc[x.name]||(oc[x.name]={n:0,w:0,l:0});s.n++;x.rank>g.rank?s.w++:s.l++}));
+ const oe=Object.entries(oc).sort((a,b)=>b[1].n-a[1].n);
+ if(oe.length)h+=`<div class="sec"><h2>対戦相手</h2><p class="sub">タップで直接対決の詳細を表示</p>${oe.map(([k,v])=>`<div class="opr" data-o="${esc(k)}"><span>${esc(k)}</span><span class="sub" style="margin:0">同卓${v.n}回</span><b>${v.w}勝${v.l}敗</b></div>`).join('')}</div>`;
  const list=[...cur].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
- h+=`<div class="sec"><h2>記録一覧</h2>${list.map(g=>`<div class="hist" data-id="${esc(g.id)}"><span class="badge" style="background:${COL[g.rank-1]}">${g.rank}</span>
- <span>${esc(g.date)}</span><span class="d">${g.place?esc(g.place)+'　':''}${ML[g.mode||(g.players===3?'s3':'s4')]}${g.score!=null?'　'+g.score.toLocaleString()+'点':''}${g.chip?'　チップ'+(g.chip>0?'+':'')+g.chip:''}${g.yk&&g.yk.length?'　🎉役満':''}</span><b class="${g.pt>=0?'pos':'neg'}">${fp(g.pt)}</b></div>`).join('')}</div>`;
+ h+=`<div class="sec"><h2>記録一覧</h2>${list.map(g=>`<div class="hist" data-id="${esc(g.id)}"><span class="badge" style="background:${COL[g.rank-1]}">${g.rank}</span><div class="hd">${esc(g.date)}<small>${esc(g.place||'')}</small></div><div class="d"><div>${ML[g.mode||(g.players===3?'s3':'s4')]}</div><div>${[g.score!=null?g.score.toLocaleString()+'点':'',g.chip?'チップ'+(g.chip>0?'+':'')+g.chip:'',g.yk&&g.yk.length?'🎉役満':''].filter(Boolean).join('　')}</div></div><b class="${g.pt>=0?'pos':'neg'}">${fp(g.pt)}</b></div>`).join('')}</div>`;
+ $('#app').innerHTML=h;
+}
+
+/* ---------- 対戦相手 ---------- */
+function renderOpp(all){
+ const me=profile.name||'自分',nz=oppSel,E=esc(me),Z=esc(nz);
+ const gs=all.filter(g=>(g.opp||[]).some(o=>o.name===nz)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ if(!gs.length){oppSel=null;render();return}
+ const pr=g=>g.opp.find(o=>o.name===nz);
+ const st=a=>{const s={n:a.length,w:0,l:0,m:0,t:0,mt:0,tt:0,ml:0,tl:0,mp:0,tp:0,tn:0,ck:0,hk:0};
+  a.forEach(g=>{const o=pr(g);o.rank>g.rank?s.w++:s.l++;s.m+=g.rank;s.t+=o.rank;if(g.rank===1)s.mt++;if(o.rank===1)s.tt++;if(g.rank===g.players)s.ml++;if(o.rank===g.players)s.tl++;s.mp+=g.pt;if(o.pt!=null){s.tp+=o.pt;s.tn++}s.ck+=o.ck||0;s.hk+=o.hj||0});return s};
+ const A=(x,n)=>n?(x/n).toFixed(2):'–';
+ const cmp=(a,b,low)=>a===b?0:((a<b)===!!low?-1:1);
+ const sh=fm==='s3'?3:4;
+ const dist=(t,rk)=>{const n=rk.length,d=[0,0,0,0];rk.forEach(r=>d[r-1]++);
+  return `<div class="sec"><h2>${t} の同卓時 着順分布</h2><div class="bar">${d.map((c,i)=>c?`<div style="width:${c/n*100}%;background:${COL[i]}">${Math.round(c/n*100)}%</div>`:'').join('')}</div><div class="leg">${d.slice(0,sh).map((c,i)=>`<span><i style="background:${COL[i]}"></i>${i+1}着<b>${c}</b></span>`).join('')}</div></div>`};
+ const s=st(gs);
+ const R=(l,a,b,c)=>`<tr><td class="${c<0?'pos':''}">${a}</td><td>${l}</td><td class="${c>0?'pos':''}">${b}</td></tr>`;
+ let h=`<div class="sec"><button class="tab on" id="ob">← 戻る</button></div>
+ <div class="sec"><h2>通算 直接対決 比較（同卓 ${s.n} 戦）</h2><p class="sub">緑=優位な側</p><table class="vs"><tr><th>${E}</th><th></th><th>${Z}</th></tr>
+ ${R('直接対決 勝敗<small>着順が上だった回数</small>',s.w+'勝',s.l+'勝',cmp(s.w,s.l,0))}
+ ${R('平均順位',A(s.m,s.n),A(s.t,s.n),cmp(s.m,s.t,1))}
+ ${R('トップ回数',s.mt+'回',s.tt+'回',cmp(s.mt,s.tt,0))}
+ ${R('ラス回数<small>少ないほど優位</small>',s.ml+'回',s.tl+'回',cmp(s.ml,s.tl,1))}
+ ${R('同卓時 合計pt',fp(s.mp),s.tn?fp(s.tp):'–',s.tn===s.n?cmp(s.mp,s.tp,0):0)}
+ ${R('直撃 (相手からロン)<small>回数のみ記録</small>',s.ck+'回',s.hk+'回',cmp(s.ck,s.hk,0))}</table></div>`;
+ h+=dist(E,gs.map(g=>g.rank))+dist(Z,gs.map(g=>pr(g).rank));
+ const ys=[...new Set(gs.map(yr))].sort().reverse();
+ h+=`<div class="sec"><h2>年別 対戦成績</h2><div class="wide"><table class="rc"><tr><th>年</th><th>勝敗</th><th>${E} 平均順位</th><th>${Z} 平均順位</th><th>${E} pt</th><th>${Z} pt</th></tr>
+ ${ys.map(y=>{const q=st(gs.filter(g=>yr(g)===y));return `<tr><td>${y}</td><td><b>${q.w}-${q.l}</b></td><td>${A(q.m,q.n)}</td><td>${A(q.t,q.n)}</td><td>${fp(q.mp)}</td><td>${q.tn?fp(q.tp):'–'}</td></tr>`}).join('')}</table></div></div>`;
+ const cell=(r,p)=>`<div class="cl"><span class="badge" style="background:${COL[r-1]}">${r}</span><b class="${p==null?'':p>=0?'pos':'neg'}">${p==null?'–':fp(p)}</b></div>`;
+ h+=`<div class="sec"><h2>同卓した直近5試合</h2><table class="rc"><tr><th>日付</th><th>${E}</th><th>${Z}</th></tr>
+ ${gs.slice(0,5).map(g=>{const o=pr(g);return `<tr><td>${esc(g.date.replace(/-/g,'/'))}<small>${esc(g.place||'場所なし')}</small></td><td>${cell(g.rank,g.pt)}</td><td>${cell(o.rank,o.pt)}</td></tr>`}).join('')}</table></div>`;
  $('#app').innerHTML=h;
 }
 
@@ -208,13 +252,27 @@ function renderView(games){
 const F=['fo','fi','fa','ft','fu','fh','fx'];
 function drawRank(){$('#fr').innerHTML=Array.from({length:fN},(_,i)=>`<button data-v="${i+1}" class="${fR===i+1?'on':''}">${i+1}着</button>`).join('');
  [...$('#fn').children].forEach(b=>b.classList.toggle('on',b.dataset.v===fM))}
+function colOpp(){const m={};document.querySelectorAll('#op [data-r]').forEach(d=>{m[d.dataset.r]={name:d.querySelector('.nmI').value.trim(),ck:+d.querySelector('.ckI').value||0,hj:+d.querySelector('.hjI').value||0,pt:d.querySelector('.ptI').value}});fO=m}
+function oppNames(){const c={};games.forEach(g=>(g.opp||[]).forEach(o=>c[o.name]=(c[o.name]||0)+1));return Object.keys(c).sort((a,b)=>c[b]-c[a])}
+function drawOpp(){
+ if(!fR){$('#op').innerHTML='<div class="sub">順位を選ぶと入力欄が出ます</div>';return}
+ const nm=oppNames().slice(0,8);let h='';
+ for(let r=1;r<=fN;r++){if(r===fR)continue;const v=fO[r]||{name:'',ck:0,hj:0,pt:''};
+  h+=`<div class="opc" data-r="${r}"><div class="f" style="margin:0"><label>${r}着の人</label><input class="nmI" placeholder="名前" maxlength="20" autocomplete="off" value="${esc(v.name)}"></div><div>${nm.map(n=>`<button type="button" class="pcb" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  <div class="grid2" style="margin-top:10px"><div class="f" style="margin:0"><label>自分の直撃（この人からロン）</label><div class="stp"><button type="button" data-d="-1">−</button><input class="ckI" type="number" inputmode="numeric" min="0" value="${v.ck||0}"><button type="button" data-d="1">＋</button></div></div><div class="f" style="margin:0"><label>放銃（この人にロンされた）</label><div class="stp"><button type="button" data-d="-1">−</button><input class="hjI" type="number" inputmode="numeric" min="0" value="${v.hj||0}"><button type="button" data-d="1">＋</button></div></div></div>
+  <div class="f" style="margin:10px 0 0"><label>この人のpt（任意）</label><input class="ptI" type="number" step="any" value="${esc(v.pt)}"></div></div>`}
+ $('#op').innerHTML=h}
 function openForm(g){editing=g||null;$('#st').textContent=g?'記録を編集':'半荘を記録';$('#er').textContent='';$('#del').hidden=!g;
  fM=g?(g.mode||(g.players===3?'s3':'s4')):(localStorage.getItem('mjM')||'s4');fN=fM==='s3'?3:4;fR=g?g.rank:0;
+ fO={};(g&&g.opp||[]).forEach(o=>fO[o.rank]={name:o.name,ck:o.ck||0,hj:o.hj||0,pt:o.pt==null?'':o.pt});
  $('#fd').value=g?g.date:today();$('#fs').value=g&&g.score!=null?g.score:'';$('#fp').value=g?g.pt:'';
  const v=g?[g.rounds,g.riichi,g.agari,g.tsumo,g.furo,g.houju,g.riAgari]:[];F.forEach((id,i)=>$('#'+id).value=v[i]??0);
  TID.forEach((id,i)=>$('#'+id).value=(g&&g.tiers&&g.tiers[i])||0);$('#fl').value=g&&g.place||'';$('#fc').value=g&&g.chip?g.chip:0;const ys=g&&g.yk||[];document.querySelectorAll('#yk input').forEach(i=>i.checked=ys.includes(i.value));$('#fy').value=ys.filter(k=>!YK.includes(k)).join('、');
- drawRank();$('#ov').classList.add('on')}
-function closeForm(){$('#ov').classList.remove('on')}
+ drawRank();drawOpp();lockBg();$('#ov').classList.add('on')}
+let sy=0,lk=0;
+function lockBg(){if(lk)return;lk=1;sy=window.scrollY;document.body.style.cssText+=`;position:fixed;top:-${sy}px;left:0;right:0`}
+function unlockBg(){if(!lk)return;lk=0;const b=document.body.style;b.position=b.top=b.left=b.right='';window.scrollTo(0,sy)}
+function closeForm(){$('#ov').classList.remove('on');unlockBg()}
 function submit(){
  const n=id=>$('#'+id).value===''?NaN:+$('#'+id).value,e=m=>($('#er').textContent=m,false);
  const g={id:editing?editing.id:'g'+Date.now().toString(36),date:$('#fd').value,players:fN,mode:fM,rank:fR,score:$('#fs').value===''?null:+$('#fs').value,pt:n('fp'),
@@ -234,6 +292,15 @@ function submit(){
  if(g.riichi>g.rounds||g.agari>g.rounds||g.furo>g.rounds||g.houju>g.rounds)return e('回数が総局数を超えています');
  if(g.tsumo>g.agari)return e('ツモ和了が和了局数を超えています');
  if(g.riAgari>g.riichi||g.riAgari>g.agari)return e('リーチ局中の和了が多すぎます');
+ colOpp();g.opp=[];const seen={};
+ for(const r in fO){const x=fO[r];
+  if(!x.name){if(x.ck>0||x.hj>0||x.pt!=='')return e(r+'着の人の名前を入れてください');continue}
+  if(seen[x.name])return e('同じ名前が重複しています');seen[x.name]=1;
+  if(!Number.isInteger(x.ck)||x.ck<0||!Number.isInteger(x.hj)||x.hj<0)return e('直撃・放銃は0以上の整数で入れてください');
+  const pt=x.pt===''?null:+x.pt;if(pt!=null&&isNaN(pt))return e('相手のptが正しくありません');
+  g.opp.push({name:x.name,rank:+r,ck:x.ck,hj:x.hj,pt})}
+ if(g.opp.reduce((a,x)=>a+x.ck,0)>g.agari-g.tsumo)return e('直撃の合計がロン和了の数（和了−ツモ）を超えています');
+ if(g.opp.reduce((a,x)=>a+x.hj,0)>g.houju)return e('放銃の合計が放銃局数を超えています');
  try{localStorage.setItem('mjM',fM)}catch(x){}
  putGame(g);closeForm();
 }
@@ -244,11 +311,14 @@ $('#cx').onclick=closeForm;
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeForm()};
 $('#ok').onclick=submit;
 $('#del').onclick=()=>{if($('#del').dataset.c){delGame(editing.id);closeForm();$('#del').dataset.c='';$('#del').textContent='削除'}else{$('#del').dataset.c='1';$('#del').textContent='本当に削除'}};
-$('#fn').onclick=e=>{const m=e.target.dataset.v;if(m){fM=m;fN=m==='s3'?3:4;if(fR>fN)fR=0;drawRank()}};
-$('#fr').onclick=e=>{const v=+e.target.dataset.v;if(v){fR=v;drawRank()}};
+$('#fn').onclick=e=>{const m=e.target.dataset.v;if(m){colOpp();fM=m;fN=m==='s3'?3:4;if(fR>fN)fR=0;drawRank();drawOpp()}};
+$('#fr').onclick=e=>{const v=+e.target.dataset.v;if(v){colOpp();fR=v;drawRank();drawOpp()}};
+$('#op').onclick=e=>{const n=e.target.dataset.n;if(n){colOpp();const d=e.target.closest('[data-r]');fO[d.dataset.r].name=n;drawOpp()}};
 $('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render();window.scrollTo({top:0})}};
 $('#app').onclick=e=>{const r=e.target.closest('.hist');if(r){$('#del').dataset.c='';$('#del').textContent='削除';openForm(games.find(g=>g.id===r.dataset.id))}};
-$('#nm').onchange=()=>{profile.name=$('#nm').value.trim();saveLocal();putProfile()};
+$('#app').addEventListener('click',e=>{const r=e.target.closest('[data-o]');if(r){oppSel=r.dataset.o;render();window.scrollTo({top:0});return}
+ if(e.target.closest('#ob')){oppSel=null;render();window.scrollTo({top:0})}});
+$('#nm').onchange=()=>{profile.name=$('#nm').value.trim();saveLocal();putProfile();render()};
 $('#ico').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=160;
@@ -265,7 +335,7 @@ $('#yk').onchange=()=>{const need=document.querySelectorAll('#yk input:checked')
  i.replaceWith(w);w.append(mk('−',-1),i,mk('＋',1))});
 document.querySelector('.sheet').addEventListener('click',e=>{const b=e.target.closest('.stp button');if(!b)return;
  const i=b.parentNode.querySelector('input'),v=(+i.value||0)+ +b.dataset.d;i.value=i.min!==''&&v<+i.min?+i.min:v});
-$('#modes').onclick=e=>{const m=e.target.dataset.m;if(m){fm=m;tab='all';render()}};
+$('#modes').onclick=e=>{const m=e.target.dataset.m;if(m){fm=m;tab='all';oppSel=null;render()}};
 $('#pc').onclick=e=>{const p=e.target.dataset.p;if(p)$('#fl').value=p};
 $('#app').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){wm=b.dataset.w;render()}});
 function units(a,day){if(!day)return a.map(g=>({r:g.rank,pt:g.pt,gs:[g]}));
